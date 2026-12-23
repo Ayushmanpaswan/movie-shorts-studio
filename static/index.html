@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Movie Shorts Studio — Free Local Batch Shorts Cutter</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo-mark">▶</div>
+        <div>
+          <h1>Movie Shorts Studio</h1>
+          <p class="subtitle">100% Free &amp; Local • Batch Cut Full Movies into Shorts + AI Subtitles + ZIP Export</p>
+        </div>
+      </div>
+      <div class="status-pill" id="server-pill">Local Engine Ready</div>
+    </header>
+
+    <!-- ROW 1: IMPORT MOVIE + LARGE PREVIEW MONITOR -->
+    <section class="studio-top-row">
+      <div class="card" id="source-card">
+        <div class="card-header">
+          <span class="step-badge">1</span>
+          <h2>Select Movie</h2>
+        </div>
+
+        <div class="source-actions">
+          <button type="button" id="btn-browse" class="btn btn-primary">
+            Browse File on PC (Instant)
+          </button>
+          <label class="btn btn-secondary upload-label">
+            Upload File
+            <input type="file" id="file-upload" accept="video/*,.mp4,.mkv,.mov,.avi,.webm,.m4v,.flv,.wmv,.ts,.3gp,.mpeg,.mpg,.vob,.mts" hidden />
+          </label>
+        </div>
+
+        <div class="path-row">
+          <input
+            type="text"
+            id="local-path-input"
+            placeholder="Or paste full movie path, e.g. D:\Movies\movie.mp4"
+          />
+          <button type="button" id="btn-load-path" class="btn btn-secondary">Load</button>
+        </div>
+
+        <div id="drop-hint" class="drop-hint">Tip: You can also drag &amp; drop a video file directly onto this box.</div>
+        <div id="source-error-banner" class="error-banner hidden"></div>
+
+        <div id="upload-progress-wrap" class="mini-progress hidden">
+          <div class="mini-progress-bar" id="upload-progress-bar"></div>
+          <span id="upload-progress-text">Uploading...</span>
+        </div>
+
+        <div id="video-meta" class="video-meta hidden">
+          <div class="meta-title" id="meta-filename"></div>
+          <div class="meta-chips">
+            <span class="chip" id="meta-duration">00:00</span>
+            <span class="chip" id="meta-resolution">1920×1080</span>
+            <span class="chip" id="meta-fps">24 fps</span>
+            <span class="chip" id="meta-size">0 MB</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card monitor-card" id="monitor-card">
+        <div class="monitor-head">
+          <span class="monitor-title">Preview Monitor</span>
+          <span class="monitor-tc" id="monitor-timecode">00:00.0 / 00:00.0</span>
+        </div>
+
+        <div class="monitor-stage" id="monitor-stage">
+          <div id="monitor-empty" class="monitor-empty">
+            Load a movie on the left to open the CapCut-style editor timeline below.
+          </div>
+          <video id="source-player" class="hidden" playsinline preload="auto"></video>
+        </div>
+
+        <div class="player-tools monitor-tools hidden" id="monitor-tools">
+          <div class="player-tool-btns">
+            <button type="button" id="btn-mon-back" class="btn btn-xs" title="Back 5s">⏮ -5s</button>
+            <button type="button" id="btn-mon-play" class="btn btn-primary btn-xs">▶ Play</button>
+            <button type="button" id="btn-mon-fwd" class="btn btn-xs" title="Forward 5s">+5s ⏭</button>
+            <span class="player-time">Source: <strong id="player-current-time">00:00</strong></span>
+          </div>
+          <div class="player-tool-btns">
+            <button type="button" id="btn-mark-start" class="btn btn-xs">+ Mark Custom Start</button>
+            <button type="button" id="btn-mark-end" class="btn btn-xs">+ Set Last End</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ROW 2: FULL-WIDTH CAPCUT TIMELINE DOCK -->
+    <section class="card capcut-dock hidden" id="capcut-box">
+      <div class="capcut-head">
+        <div class="capcut-title-group">
+          <span class="capcut-badge">TIMELINE</span>
+          <h3>CapCut Movie Editor</h3>
+          <span class="hint">Split (<kbd>S</kbd>), Delete (<kbd>Del</kbd>), Trim Left/Right (<kbd>Q</kbd>/<kbd>W</kbd>), Undo (<kbd>Ctrl+Z</kbd>)</span>
+        </div>
+        <div class="capcut-zoom-wrap">
+          <span>Zoom:</span>
+          <input type="range" id="cc-zoom" min="1" max="12" step="0.5" value="1" />
+          <span id="cc-zoom-val">1.0x</span>
+        </div>
+      </div>
+
+      <div class="capcut-toolbar">
+        <div class="capcut-tool-group">
+          <button type="button" id="btn-cc-play" class="btn btn-xs btn-primary" title="Play / Pause (Space)">▶ Play</button>
+          <button type="button" id="btn-cc-split" class="btn btn-xs cc-tool-btn" title="Split clip at playhead (S)">✂ Split</button>
+          <button type="button" id="btn-cc-trim-left" class="btn btn-xs cc-tool-btn" title="Trim left of playhead (Q)">⏮ Trim Left</button>
+          <button type="button" id="btn-cc-trim-right" class="btn btn-xs cc-tool-btn" title="Trim right of playhead (W)">⏭ Trim Right</button>
+          <button type="button" id="btn-cc-delete" class="btn btn-xs btn-danger-outline" title="Remove selected clip from timeline (Del)">🗑 Delete</button>
+          <button type="button" id="btn-cc-undo" class="btn btn-xs" title="Undo (Ctrl+Z)" disabled>↩ Undo</button>
+          <button type="button" id="btn-cc-reset" class="btn btn-xs" title="Restore full movie">↺ Reset All</button>
+        </div>
+
+        <div class="cc-inspector" id="cc-inspector">
+          <span class="cc-sel-info" id="cc-sel-info">Select a clip on the track</span>
+          <div class="cc-sel-inputs" id="cc-sel-inputs">
+            <input type="text" id="cc-seg-start" title="Selected clip source start" placeholder="00:00" />
+            <span>→</span>
+            <input type="text" id="cc-seg-end" title="Selected clip source end" placeholder="00:00" />
+          </div>
+        </div>
+      </div>
+
+      <div class="cc-scroll-wrap" id="cc-scroll-wrap">
+        <div class="cc-canvas" id="cc-canvas">
+          <div class="cc-ruler" id="cc-ruler"></div>
+
+          <div class="cc-track-row">
+            <div class="cc-lane-tag">VIDEO</div>
+            <div class="cc-track" id="cc-track">
+              <div class="cc-segments-layer" id="cc-segments-layer"></div>
+            </div>
+          </div>
+
+          <div class="cc-audio-row">
+            <div class="cc-lane-tag">AUDIO</div>
+            <div class="cc-audio-track" id="cc-audio-track">
+              <div class="cc-audio-layer" id="cc-audio-layer"></div>
+            </div>
+          </div>
+
+          <div class="cc-playhead" id="cc-playhead">
+            <div class="cc-playhead-cap"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="cc-deleted-strip" class="cc-deleted-strip hidden"></div>
+
+      <div class="main-trim-footer">
+        <label class="checkbox-row" style="font-size: 0.8rem;">
+          <input type="checkbox" id="main-auto-skip" checked />
+          <span>Magnetic Playback (plays only kept clips seamlessly)</span>
+        </label>
+        <span class="hint" id="main-trim-summary">Full movie kept.</span>
+      </div>
+    </section>
+
+    <main class="studio-grid">
+      <!-- LEFT COLUMN: CUTTING & EXPORT SETTINGS -->
+      <section class="panel left-panel">
+        <!-- STEP 2: CUTTING MODE -->
+        <div class="card">
+          <div class="card-header">
+            <span class="step-badge">2</span>
+            <h2>Cutting Mode</h2>
+          </div>
+
+          <div class="tabs" id="mode-tabs">
+            <button type="button" class="tab active" data-mode="fixed">Fixed Seconds</button>
+            <button type="button" class="tab" data-mode="scene">Scene Detection</button>
+            <button type="button" class="tab" data-mode="viral">🔥 AI Viral Finder</button>
+            <button type="button" class="tab" data-mode="custom">Custom Timestamps</button>
+          </div>
+
+          <!-- FIXED SECONDS -->
+          <div class="mode-panel" id="panel-fixed">
+            <div class="preset-row">
+              <span>Quick Duration:</span>
+              <button type="button" class="chip-btn" data-dur="30">30s</button>
+              <button type="button" class="chip-btn active" data-dur="45">45s</button>
+              <button type="button" class="chip-btn" data-dur="58">58s (YT Shorts)</button>
+              <button type="button" class="chip-btn" data-dur="90">90s (Reels)</button>
+            </div>
+            <div class="form-row three-col">
+              <label>
+                <span>Clip Duration (sec)</span>
+                <input type="number" id="fixed-duration" value="45" min="3" max="600" />
+              </label>
+              <label>
+                <span>Overlap (sec)</span>
+                <input type="number" id="fixed-overlap" value="0" min="0" max="30" />
+              </label>
+              <label>
+                <span>Max Clips (0 = All)</span>
+                <input type="number" id="fixed-max-clips" value="0" min="0" max="500" />
+              </label>
+            </div>
+            <p class="hint" id="fixed-estimate">Select a movie to see estimated clip count.</p>
+          </div>
+
+          <!-- SCENE DETECTION -->
+          <div class="mode-panel hidden" id="panel-scene">
+            <p class="hint">Automatically finds natural camera/scene transitions and keeps each short within your min/max duration.</p>
+            <div class="form-row two-col">
+              <label>
+                <span>Min Clip Length (sec)</span>
+                <input type="number" id="scene-min" value="15" min="3" max="120" />
+              </label>
+              <label>
+                <span>Max Clip Length (sec)</span>
+                <input type="number" id="scene-max" value="58" min="10" max="300" />
+              </label>
+            </div>
+            <div class="form-row two-col">
+              <label>
+                <span>Sensitivity Threshold (lower = more cuts)</span>
+                <input type="number" id="scene-threshold" value="27" min="5" max="80" />
+              </label>
+              <label>
+                <span>Max Clips (0 = All)</span>
+                <input type="number" id="scene-max-clips" value="0" min="0" max="500" />
+              </label>
+            </div>
+          </div>
+
+          <!-- CUSTOM TIMESTAMPS -->
+          <div class="mode-panel hidden" id="panel-custom">
+            <div class="custom-toolbar">
+              <button type="button" id="btn-add-segment" class="btn btn-xs">+ Add Clip Row</button>
+              <button type="button" id="btn-toggle-bulk" class="btn btn-xs">Paste Bulk List</button>
+            </div>
+
+            <div id="bulk-paste-box" class="bulk-box hidden">
+              <textarea
+                id="bulk-timestamps-input"
+                rows="4"
+                placeholder="One per line: start - end | optional title&#10;00:01:10 - 00:01:55 | Entry Scene&#10;00:12:00 - 00:12:45 | Climax Dialogue"
+              ></textarea>
+              <button type="button" id="btn-apply-bulk" class="btn btn-xs btn-primary">Import Lines</button>
+            </div>
+
+            <div id="custom-segments-list" class="segments-list"></div>
+          </div>
+
+          <!-- AI VIRAL CLIPS FINDER -->
+          <div class="mode-panel hidden" id="panel-viral">
+            <p class="hint">Free Python AI (<strong>NumPy Audio Climax + OpenCV Motion/Face + Local Whisper Hooks</strong>) automatically scans long videos &amp; ranks the highest-retention viral clips.</p>
+            <div class="form-row three-col">
+              <label>
+                <span>Clip Length (sec)</span>
+                <input type="number" id="viral-duration" value="40" min="5" max="120" />
+              </label>
+              <label>
+                <span>Top Viral Clips</span>
+                <input type="number" id="viral-max-clips" value="6" min="1" max="50" />
+              </label>
+              <label>
+                <span>AI Engine (Free)</span>
+                <select id="viral-ai-provider">
+                  <option value="local_free" selected>100% Free Offline AI (No Key)</option>
+                  <option value="gemini_free">Boost: Free Gemini API Key</option>
+                  <option value="groq_free">Boost: Free Groq API Key</option>
+                </select>
+              </label>
+            </div>
+            <div id="viral-key-wrap" class="sub-options hidden" style="margin-top: 8px;">
+              <input type="password" id="viral-api-key" placeholder="Optional: Paste free Gemini or Groq API key for AI titles &amp; hook ranking" />
+            </div>
+            <div class="viral-action-bar">
+              <label class="checkbox-row" style="font-size: 0.8rem;">
+                <input type="checkbox" id="viral-analyze-speech" />
+                <span>Analyze Dialogue Hooks (Local Whisper Free)</span>
+              </label>
+              <button type="button" id="btn-viral-scan" class="btn btn-primary btn-sm">🔍 Scan Viral Moments</button>
+            </div>
+            <div id="viral-scan-status" class="hint" style="margin-top: 6px;"></div>
+            <div id="viral-results-list" class="viral-results-list hidden"></div>
+          </div>
+        </div>
+
+        <!-- STEP 3: FRAMING, SUBTITLES, EXPORT -->
+        <div class="card">
+          <div class="card-header">
+            <span class="step-badge">3</span>
+            <h2>Shorts Style &amp; AI Subtitles</h2>
+          </div>
+
+          <div class="form-row two-col">
+            <label>
+              <span>9:16 Framing / Crop Mode</span>
+              <select id="crop-mode">
+                <option value="vertical_blur">9:16 Blur Background (Full Scene)</option>
+                <option value="vertical_custom_bg">9:16 Device Background (Image / Video)</option>
+                <option value="vertical_smart_face">9:16 Smart Face Tracking Crop</option>
+                <option value="vertical_center">9:16 Center Crop</option>
+                <option value="original">Original Aspect Ratio</option>
+              </select>
+            </label>
+            <label>
+              <span>Render Quality</span>
+              <select id="render-quality">
+                <option value="fast">Fast (720p HD — Recommended for CPU)</option>
+                <option value="balanced">Balanced (1080p Full HD)</option>
+                <option value="high">High Quality (1080p Sharp)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="toggle-box" id="device-bg-box">
+            <div class="ed-section-head" style="margin-bottom: 6px;">
+              <strong style="font-size: 0.86rem;">Custom Device Background (Image / Video)</strong>
+              <button type="button" id="btn-bg-clear" class="btn btn-xs hidden">✕ Clear</button>
+            </div>
+            <div class="path-row">
+              <input type="text" id="bg-media-path" placeholder="Select photo (JPG/PNG) or video (MP4) from device..." />
+              <button type="button" id="btn-bg-browse" class="btn btn-secondary btn-xs">Browse PC</button>
+              <label class="btn btn-primary btn-xs upload-label">
+                Upload Bg
+                <input type="file" id="bg-upload" accept="image/*,video/*,.jpg,.jpeg,.png,.webp,.mp4,.mov,.webm,.mkv" hidden />
+              </label>
+            </div>
+            <div id="bg-preview-wrap" class="bg-preview-wrap hidden">
+              <img id="bg-preview-img" class="bg-preview-thumb hidden" alt="Background preview" />
+              <video id="bg-preview-vid" class="bg-preview-thumb hidden" muted loop autoplay playsinline></video>
+              <span id="bg-preview-label" class="hint" style="margin: 0;"></span>
+            </div>
+            <p class="hint">Used in <strong>9:16 Device Background</strong> mode and replaces dark canvas behind Recap / Fact / Split templates.</p>
+          </div>
+
+          <div class="toggle-box">
+            <label class="checkbox-row">
+              <input type="checkbox" id="add-part-label" checked />
+              <span>Show Part Badge on top (e.g. "Part 1", "Part 2")</span>
+            </label>
+            <input type="text" id="part-prefix" value="Part" placeholder="Badge prefix (Part, Ep, Scene)" class="inline-input" />
+          </div>
+
+          <div class="toggle-box">
+            <div class="ed-section-head" style="margin-bottom: 6px;">
+              <strong style="font-size: 0.86rem;">Creator Template &amp; Voiceover Audio</strong>
+              <label class="checkbox-row" style="font-size: 0.78rem;">
+                <input type="checkbox" id="add-progress-bar" />
+                <span>Progress Bar</span>
+              </label>
+            </div>
+            <div class="form-row two-col">
+              <label>
+                <span>Layout Template</span>
+                <select id="creator-template">
+                  <option value="standard">Standard (Full / Blur / Crop)</option>
+                  <option value="recap_frame">Movie Recap / Review Frame</option>
+                  <option value="fact_card">Fact / Breakdown Card</option>
+                  <option value="reaction_split">Top/Bottom Commentary Split</option>
+                </select>
+              </label>
+              <label>
+                <span>Audio Mode</span>
+                <select id="audio-mode">
+                  <option value="original">Keep Original Movie Audio</option>
+                  <option value="mute">Mute Movie Audio (Silent AAC)</option>
+                  <option value="mix_voiceover">Mix My Voiceover + Low Movie Audio</option>
+                  <option value="replace_audio">Replace Audio with Voiceover / Music</option>
+                </select>
+              </label>
+            </div>
+            <div class="mic-bar">
+              <button type="button" id="btn-mic-record" class="btn btn-secondary btn-xs">🎙 Record Voice (Bol Kar)</button>
+              <span id="mic-status-text" class="hint" style="margin: 0;">Speak directly into mic &amp; attach voiceover</span>
+            </div>
+            <audio id="mic-preview-audio" controls class="hidden" style="width: 100%; height: 32px; margin-top: 6px;"></audio>
+            <div id="custom-audio-box" class="sub-options hidden">
+              <div class="path-row">
+                <input type="text" id="custom-audio-path" placeholder="Upload, record, or paste MP3/WAV voiceover path" />
+                <label class="btn btn-secondary btn-xs upload-label">
+                  Upload Audio
+                  <input type="file" id="audio-upload" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac,.webm" hidden />
+                </label>
+              </div>
+              <label id="orig-vol-wrap" style="margin-top: 8px; display: block;">
+                <span>Movie Background Volume (<em id="orig-vol-val">15%</em>)</span>
+                <input type="range" id="orig-audio-vol" min="0" max="0.6" step="0.05" value="0.15" />
+              </label>
+            </div>
+            <div class="form-row two-col" style="margin-top: 8px;">
+              <label>
+                <span>Background Music (BGM)</span>
+                <select id="bgm-mode">
+                  <option value="none">No Background Music</option>
+                  <option value="preset_lofi">Lo-Fi Chill Bed (Free Preset)</option>
+                  <option value="preset_suspense">Suspense Recap Pulse (Free Preset)</option>
+                  <option value="preset_upbeat">Upbeat Story Beat (Free Preset)</option>
+                  <option value="custom">Custom BGM Track (Upload MP3/WAV)</option>
+                </select>
+              </label>
+              <label id="bgm-vol-wrap" class="hidden">
+                <span>BGM Volume (<em id="bgm-vol-val">20%</em>)</span>
+                <input type="range" id="bgm-audio-vol" min="0.05" max="0.8" step="0.05" value="0.20" />
+              </label>
+            </div>
+            <div id="custom-bgm-box" class="sub-options hidden">
+              <div class="path-row">
+                <input type="text" id="bgm-audio-path" placeholder="Upload or paste MP3/WAV music path" />
+                <label class="btn btn-secondary btn-xs upload-label">
+                  Upload Music
+                  <input type="file" id="bgm-upload" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac,.webm" hidden />
+                </label>
+              </div>
+            </div>
+            <label style="margin-top: 8px; display: block;">
+              <span>Channel / Page Watermark (@Handle)</span>
+              <input type="text" id="watermark-text" maxlength="60" placeholder="Optional subtle corner handle, e.g. @YourMoviePage" />
+            </label>
+            <p class="hint">Honest tip: Filters/borders alone don't prevent copyright claims on full copyrighted movies. Use transformative voiceover commentary (Recap/Review) or Public Domain/licensed clips.</p>
+          </div>
+
+          <div class="toggle-box">
+            <label class="checkbox-row">
+              <input type="checkbox" id="enable-global-text" />
+              <span>Add Custom Text on Every Cutout Video</span>
+            </label>
+            <div id="global-text-options" class="sub-options hidden">
+              <input
+                type="text"
+                id="global-text-input"
+                placeholder="e.g. Watch till end 🔥 • Part {part} ({movie})"
+              />
+              <div class="form-row two-col" style="margin-top: 8px;">
+                <label>
+                  <span>Hindi / English Font</span>
+                  <select id="global-text-font">
+                    <option value="Nirmala UI" selected>Nirmala UI (Hindi हिंदी + English)</option>
+                    <option value="Nirmala Text">Nirmala Text (Hindi Classic देवनागरी)</option>
+                    <option value="Impact">Impact (English Bold Viral)</option>
+                    <option value="Arial Black">Arial Black (English Heavy Title)</option>
+                    <option value="Bahnschrift">Bahnschrift (English Modern Sans)</option>
+                    <option value="Georgia">Georgia (English Cinematic Serif)</option>
+                    <option value="Segoe Script">Segoe Script (Handwritten)</option>
+                    <option value="Consolas">Consolas (Tech Mono)</option>
+                    <option value="Arial">Arial (Classic Sans)</option>
+                  </select>
+                </label>
+                <label>
+                  <span>Style</span>
+                  <select id="global-text-style">
+                    <option value="box" selected>Dark Box</option>
+                    <option value="outline">Clean Outline</option>
+                    <option value="yellow_banner">Yellow Highlight Banner</option>
+                    <option value="neon_glow">Neon Glow</option>
+                    <option value="red_alert">Red Alert Banner</option>
+                  </select>
+                </label>
+              </div>
+              <div class="form-row three-col" style="margin-top: 8px;">
+                <label>
+                  <span>Position</span>
+                  <select id="global-text-pos">
+                    <option value="top">Top</option>
+                    <option value="middle">Middle</option>
+                    <option value="bottom" selected>Bottom</option>
+                  </select>
+                </label>
+                <label>
+                  <span>Color</span>
+                  <select id="global-text-color">
+                    <option value="yellow" selected>Yellow</option>
+                    <option value="white">White</option>
+                    <option value="cyan">Cyan</option>
+                    <option value="red">Red</option>
+                    <option value="green">Green</option>
+                  </select>
+                </label>
+                <label>
+                  <span>Size</span>
+                  <select id="global-text-size">
+                    <option value="small">Small</option>
+                    <option value="medium" selected>Medium</option>
+                    <option value="large">Large</option>
+                  </select>
+                </label>
+              </div>
+              <div class="hook-chips-row" data-target="global-text-input">
+                <button type="button" class="hook-chip" data-text="अंत तक देखें 🔥">अंत तक देखें 🔥</button>
+                <button type="button" class="hook-chip" data-text="Part {part} — पूरी कहानी">Part {part} — हिंदी</button>
+                <button type="button" class="hook-chip" data-text="Watch till end 🔥">Watch till end 🔥</button>
+                <button type="button" class="hook-chip" data-text="Follow for Part {part} ❤️">Follow for Part</button>
+                <button type="button" class="hook-chip" data-text="🎬 {movie}">🎬 {movie}</button>
+              </div>
+              <p class="hint">Tip: Use <code>{part}</code>, <code>{title}</code>, or <code>{movie}</code> for dynamic text on each short.</p>
+            </div>
+          </div>
+
+          <div class="toggle-box">
+            <label class="checkbox-row">
+              <input type="checkbox" id="enable-subtitles" />
+              <span>Generate Free AI Subtitles (Local Whisper)</span>
+            </label>
+
+            <div id="subtitle-options" class="sub-options hidden">
+              <div class="form-row three-col">
+                <label>
+                  <span>Whisper Model</span>
+                  <select id="whisper-model">
+                    <option value="tiny">Tiny (Fastest)</option>
+                    <option value="base" selected>Base (Balanced)</option>
+                    <option value="small">Small (Best Accuracy)</option>
+                  </select>
+                </label>
+                <label>
+                  <span>Language</span>
+                  <select id="subtitle-language">
+                    <option value="auto">Auto Detect</option>
+                    <option value="hi">Hindi (hi)</option>
+                    <option value="en">English (en)</option>
+                  </select>
+                </label>
+                <label>
+                  <span>Caption Style</span>
+                  <select id="subtitle-style">
+                    <option value="modern_yellow">Bold Yellow</option>
+                    <option value="clean_white">Clean White</option>
+                    <option value="box_caption">Dark Box</option>
+                  </select>
+                </label>
+              </div>
+              <p class="hint">First run downloads the free open-source Whisper model once (~75–460 MB), then works 100% offline.</p>
+            </div>
+          </div>
+
+          <div class="cta-row">
+            <button type="button" id="btn-start-job" class="btn btn-accent btn-lg" disabled>
+              Cut Entire Movie into Shorts
+            </button>
+            <button type="button" id="btn-cancel-job" class="btn btn-danger hidden">
+              Cancel
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN: PROGRESS & RESULTS -->
+      <section class="panel right-panel">
+        <div class="card results-card">
+          <div class="card-header spread">
+            <div class="header-left">
+              <span class="step-badge">4</span>
+              <h2>Generated Shorts &amp; Bulk Download</h2>
+            </div>
+            <div class="bulk-actions hidden" id="bulk-actions">
+              <button type="button" id="btn-open-folder" class="btn btn-secondary btn-sm">Open Folder</button>
+              <a id="btn-download-zip" class="btn btn-success btn-sm" href="#" download>
+                Download All (ZIP)
+              </a>
+            </div>
+          </div>
+
+          <div id="job-status-box" class="job-status-box hidden">
+            <div class="status-top">
+              <span id="job-status-label" class="status-text">Ready</span>
+              <span id="job-progress-pct" class="pct-text">0%</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="job-progress-fill" style="width: 0%"></div>
+            </div>
+            <div class="status-sub" id="job-clip-counter">0 / 0 shorts completed</div>
+          </div>
+
+          <div id="empty-results" class="empty-state">
+            <div class="empty-icon">🎬</div>
+            <h3>No Shorts Generated Yet</h3>
+            <p>
+              Left side mein apni movie select karein, cutting mode aur 9:16 options choose karein,
+              aur <strong>"Cut Entire Movie into Shorts"</strong> dabaye. Saare shorts ek saath ready ho jayenge aur aap
+              ek click mein poora ZIP download kar sakte hain.
+            </p>
+          </div>
+
+          <div id="batch-text-bar" class="batch-text-bar hidden">
+            <div class="batch-text-head">
+              <strong>Add Text to All Generated Shorts at Once</strong>
+              <span class="hint">Supports <code>{part}</code>, <code>{title}</code>, <code>{movie}</code></span>
+            </div>
+            <div class="batch-text-controls">
+              <input type="text" id="batch-text-input" placeholder="e.g. अंत तक देखें 🔥 या Follow for Part {part}" />
+              <select id="batch-text-font" title="Font (Hindi / English)">
+                <option value="Nirmala UI" selected>Nirmala UI (Hindi)</option>
+                <option value="Nirmala Text">Hindi Book</option>
+                <option value="Impact">Impact</option>
+                <option value="Arial Black">Arial Black</option>
+                <option value="Bahnschrift">Bahnschrift</option>
+                <option value="Georgia">Georgia</option>
+                <option value="Segoe Script">Script</option>
+                <option value="Consolas">Mono</option>
+                <option value="Arial">Arial</option>
+              </select>
+              <select id="batch-text-pos" title="Position">
+                <option value="top">Top</option>
+                <option value="middle">Middle</option>
+                <option value="bottom" selected>Bottom</option>
+              </select>
+              <select id="batch-text-color" title="Color">
+                <option value="yellow" selected>Yellow</option>
+                <option value="white">White</option>
+                <option value="cyan">Cyan</option>
+                <option value="red">Red</option>
+                <option value="green">Green</option>
+              </select>
+              <select id="batch-text-style" title="Style">
+                <option value="box" selected>Dark Box</option>
+                <option value="outline">Outline</option>
+                <option value="yellow_banner">Yellow Banner</option>
+                <option value="neon_glow">Neon Glow</option>
+                <option value="red_alert">Red Alert</option>
+              </select>
+              <button type="button" id="btn-batch-apply-text" class="btn btn-primary btn-sm">Apply Text to All</button>
+            </div>
+            <div class="hook-chips-row" data-target="batch-text-input">
+              <button type="button" class="hook-chip" data-text="अंत तक देखें 🔥">अंत तक देखें 🔥</button>
+              <button type="button" class="hook-chip" data-text="Watch till end 🔥">Watch till end 🔥</button>
+              <button type="button" class="hook-chip" data-text="Part {part} — Full Story">Part {part} — Story</button>
+              <button type="button" class="hook-chip" data-text="Follow for Part {part} ❤️">Follow for Part</button>
+              <button type="button" class="hook-chip" data-text="🎬 {movie}">🎬 {movie}</button>
+            </div>
+          </div>
+
+          <div id="clips-grid" class="clips-grid"></div>
+        </div>
+
+        <!-- STEP 5: FACEBOOK BATCH SCHEDULER -->
+        <div class="card hidden" id="fb-scheduler-card">
+          <div class="card-header spread">
+            <div class="header-left">
+              <span class="step-badge fb-badge">5</span>
+              <h2>Schedule All Shorts to Facebook Page</h2>
+            </div>
+            <button type="button" id="btn-fb-help" class="btn btn-xs">How to Get Free Page Token?</button>
+          </div>
+
+          <div id="fb-help-box" class="fb-help-box hidden">
+            <strong>Free Setup (2 min, Facebook Page only):</strong>
+            <ol>
+              <li>Open <strong>developers.facebook.com</strong> → Create App (Business type) → Add <em>Graph API Explorer</em>.</li>
+              <li>Select your App, choose <strong>Get Page Access Token</strong>, pick your Facebook Page, and grant <code>pages_manage_posts</code> &amp; <code>pages_read_engagement</code>.</li>
+              <li>Paste your <strong>Page ID</strong> and <strong>Page Access Token</strong> below and click <strong>Verify Page</strong>.</li>
+            </ol>
+            <p class="hint">Meta rules: Scheduled time must be 10 mins to 30 days ahead (max ~30 API posts/day). Or use <strong>Download Schedule CSV</strong> + <a href="https://business.facebook.com/latest/content_calendar" target="_blank" rel="noopener">Meta Business Suite</a> without any token!</p>
+          </div>
+
+          <div class="form-row two-col">
+            <label>
+              <span>Facebook Page ID</span>
+              <input type="text" id="fb-page-id" placeholder="e.g. 123456789012345" />
+            </label>
+            <label>
+              <span>Page Access Token</span>
+              <input type="password" id="fb-access-token" placeholder="Paste Page Access Token" />
+            </label>
+          </div>
+
+          <div class="fb-verify-row">
+            <label class="checkbox-row">
+              <input type="checkbox" id="fb-remember-creds" checked />
+              <span>Remember Page ID &amp; Token on this PC</span>
+            </label>
+            <button type="button" id="btn-fb-verify" class="btn btn-secondary btn-xs">Verify Page</button>
+          </div>
+
+          <div id="fb-status-banner" class="fb-banner hidden"></div>
+
+          <div class="form-row three-col">
+            <label>
+              <span>Post Type</span>
+              <select id="fb-post-type">
+                <option value="reels">Facebook Reels (9:16 ≤ 90s)</option>
+                <option value="video">Facebook Page Video</option>
+              </select>
+            </label>
+            <label>
+              <span>Schedule Pattern</span>
+              <select id="fb-schedule-mode">
+                <option value="interval">Every N Hours</option>
+                <option value="daily_slots">Daily Fixed Times</option>
+              </select>
+            </label>
+            <label>
+              <span>Start Date &amp; Time</span>
+              <input type="datetime-local" id="fb-start-dt" />
+            </label>
+          </div>
+
+          <div class="form-row three-col">
+            <label id="fb-interval-wrap">
+              <span>Interval (Hours)</span>
+              <input type="number" id="fb-interval-hours" value="6" min="0.25" max="168" step="0.25" />
+            </label>
+            <label id="fb-slots-wrap" class="hidden">
+              <span>Daily Slots (24h, comma-sep)</span>
+              <input type="text" id="fb-daily-slots" value="10:00, 15:00, 20:00" placeholder="10:00, 15:00, 20:00" />
+            </label>
+            <label>
+              <span>Max Clips This Batch (0 = All)</span>
+              <input type="number" id="fb-max-posts" value="0" min="0" max="500" />
+            </label>
+            <label>
+              <span>Caption Template</span>
+              <input type="text" id="fb-caption-template" value="{movie} - {title} 🔥 #movies #reels #shorts" />
+            </label>
+          </div>
+
+          <div class="fb-cta-row">
+            <button type="button" id="btn-fb-preview" class="btn btn-secondary btn-sm">Preview Schedule</button>
+            <button type="button" id="btn-fb-csv" class="btn btn-secondary btn-sm">Download Schedule CSV</button>
+            <button type="button" id="btn-fb-schedule-all" class="btn btn-primary btn-sm">Auto-Schedule All to Facebook</button>
+          </div>
+
+          <div id="fb-schedule-table-wrap" class="fb-table-wrap hidden">
+            <table class="fb-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Clip</th>
+                  <th>Scheduled Time</th>
+                  <th>Caption</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="fb-schedule-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="pc-browser-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Select Movie from Your PC</h3>
+        <div class="modal-head-actions">
+          <button type="button" id="btn-os-dialog" class="btn btn-xs">Windows File Dialog</button>
+          <button type="button" id="btn-close-modal" class="btn btn-xs">✕ Close</button>
+        </div>
+      </div>
+      <div id="fs-shortcuts" class="fs-shortcuts"></div>
+      <div class="fs-path-bar">
+        <button type="button" id="btn-fs-up" class="btn btn-secondary btn-xs">↑ Up</button>
+        <input type="text" id="fs-current-path" readonly />
+      </div>
+      <div id="fs-entries" class="fs-entries"></div>
+    </div>
+  </div>
+
+  <!-- CLIP TIMELINE STUDIO MODAL -->
+  <div id="clip-editor-modal" class="modal-backdrop hidden">
+    <div class="editor-modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="ed-modal-title">Clip Timeline Studio</h3>
+          <span class="hint" id="ed-modal-sub">Trim, add filters, speed, audio &amp; timed text overlays</span>
+        </div>
+        <div class="modal-head-actions">
+          <button type="button" id="btn-ed-thumb" class="btn btn-secondary btn-xs">Save Cover (.jpg)</button>
+          <button type="button" id="btn-ed-close" class="btn btn-xs">✕ Close</button>
+        </div>
+      </div>
+
+      <div class="editor-layout">
+        <!-- LEFT: PREVIEW STAGE + VISUAL TIMELINE -->
+        <div class="editor-stage-col">
+          <div class="editor-video-stage">
+            <video id="ed-video" preload="auto" playsinline></video>
+            <div id="ed-live-overlays" class="ed-live-overlays"></div>
+          </div>
+
+          <div class="timeline-box">
+            <div class="timeline-controls-top">
+              <button type="button" id="btn-ed-play" class="btn btn-primary btn-xs">▶ Play / Pause</button>
+              <button type="button" id="btn-ed-step-back" class="btn btn-xs" title="Step -0.1s">-0.1s</button>
+              <button type="button" id="btn-ed-step-fwd" class="btn btn-xs" title="Step +0.1s">+0.1s</button>
+              <span class="player-time">
+                Playhead: <strong id="ed-playhead-text">0.0s</strong> / <span id="ed-total-dur-text">0.0s</span>
+              </span>
+              <div class="timeline-mark-btns">
+                <button type="button" id="btn-ed-split-here" class="btn btn-primary btn-xs" title="Break this clip into 2 clips at playhead">✂ Split Here</button>
+                <button type="button" id="btn-ed-set-trim-start" class="btn btn-xs">⏮ Trim Left</button>
+                <button type="button" id="btn-ed-set-trim-end" class="btn btn-xs">⏭ Trim Right</button>
+              </div>
+            </div>
+
+            <div class="timeline-track ed-capcut-track" id="ed-timeline-track" title="Click or drag anywhere on timeline to seek">
+              <div class="cc-filmstrip-bg" id="ed-filmstrip-bg"></div>
+              <div class="timeline-trim-range" id="ed-timeline-trim-range">
+                <div class="ed-trim-handle ed-handle-l" id="ed-handle-l" title="Drag to trim start"></div>
+                <div class="ed-trim-handle ed-handle-r" id="ed-handle-r" title="Drag to trim end"></div>
+              </div>
+              <div class="timeline-overlays-lane" id="ed-timeline-overlays-lane"></div>
+              <div class="timeline-playhead" id="ed-timeline-playhead"></div>
+            </div>
+            <div class="timeline-legend">
+              <span>Purple bar = active trim window</span>
+              <span>Yellow blocks = text overlays on timeline</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT: TRIM, FILTERS, SPEED/AUDIO, TIMED TEXT -->
+        <div class="editor-controls-col">
+          <div class="ed-section">
+            <h4>Trim Inside Clip</h4>
+            <div class="form-row two-col">
+              <label>
+                <span>Trim Start (sec)</span>
+                <input type="number" id="ed-trim-start" value="0" min="0" step="0.1" />
+              </label>
+              <label>
+                <span>Trim End (sec)</span>
+                <input type="number" id="ed-trim-end" value="10" min="0.5" step="0.1" />
+              </label>
+            </div>
+          </div>
+
+          <div class="ed-section">
+            <h4>Color Filters &amp; Adjustments</h4>
+            <div class="filter-presets" id="ed-filter-presets">
+              <button type="button" class="chip-btn active" data-preset="none">None</button>
+              <button type="button" class="chip-btn" data-preset="cinematic">Cinematic</button>
+              <button type="button" class="chip-btn" data-preset="vibrant">Vibrant</button>
+              <button type="button" class="chip-btn" data-preset="warm">Warm</button>
+              <button type="button" class="chip-btn" data-preset="cool">Cool</button>
+              <button type="button" class="chip-btn" data-preset="bw">B&amp;W</button>
+              <button type="button" class="chip-btn" data-preset="vintage">Vintage</button>
+              <button type="button" class="chip-btn" data-preset="sharpen">Sharpen HD</button>
+            </div>
+            <div class="form-row three-col">
+              <label>
+                <span>Brightness (<em id="ed-val-bright">0</em>)</span>
+                <input type="range" id="ed-brightness" min="-0.3" max="0.3" step="0.02" value="0" />
+              </label>
+              <label>
+                <span>Contrast (<em id="ed-val-contrast">1.0</em>)</span>
+                <input type="range" id="ed-contrast" min="0.7" max="1.6" step="0.05" value="1.0" />
+              </label>
+              <label>
+                <span>Saturation (<em id="ed-val-sat">1.0</em>)</span>
+                <input type="range" id="ed-saturation" min="0" max="2.0" step="0.05" value="1.0" />
+              </label>
+            </div>
+          </div>
+
+          <div class="ed-section">
+            <h4>Speed &amp; Audio</h4>
+            <div class="form-row three-col">
+              <label>
+                <span>Playback Speed</span>
+                <select id="ed-speed">
+                  <option value="0.75">0.75x Slow</option>
+                  <option value="1" selected>1.0x Normal</option>
+                  <option value="1.25">1.25x Fast</option>
+                  <option value="1.5">1.5x Reels</option>
+                  <option value="2">2.0x Fast</option>
+                </select>
+              </label>
+              <label>
+                <span>Volume (<em id="ed-val-vol">100%</em>)</span>
+                <input type="range" id="ed-volume" min="0" max="2.0" step="0.1" value="1.0" />
+              </label>
+              <label class="ed-fade-label">
+                <span>Transitions</span>
+                <span class="checkbox-row">
+                  <input type="checkbox" id="ed-fade" />
+                  <span>Fade In/Out</span>
+                </span>
+              </label>
+            </div>
+          </div>
+
+          <div class="ed-section">
+            <div class="ed-section-head">
+              <h4>Template, Watermark &amp; Audio</h4>
+              <label class="checkbox-row" style="font-size: 0.78rem;">
+                <input type="checkbox" id="ed-progress-bar" />
+                <span>Progress Bar</span>
+              </label>
+            </div>
+            <div class="form-row three-col">
+              <label>
+                <span>Layout Template</span>
+                <select id="ed-creator-template">
+                  <option value="standard">Standard</option>
+                  <option value="recap_frame">Recap Frame</option>
+                  <option value="fact_card">Fact Card</option>
+                  <option value="reaction_split">Commentary Split</option>
+                </select>
+              </label>
+              <label>
+                <span>Audio Mode</span>
+                <select id="ed-audio-mode">
+                  <option value="original">Original</option>
+                  <option value="mute">Mute (Silent AAC)</option>
+                  <option value="mix_voiceover">Mix Voiceover</option>
+                  <option value="replace_audio">Replace Audio</option>
+                </select>
+              </label>
+              <label>
+                <span>Watermark (@Handle)</span>
+                <input type="text" id="ed-watermark" maxlength="60" placeholder="@YourPage" />
+              </label>
+            </div>
+            <div class="form-row three-col" style="margin-top: 8px;">
+              <label>
+                <span>BGM Track</span>
+                <select id="ed-bgm-mode">
+                  <option value="none">No BGM</option>
+                  <option value="preset_lofi">Lo-Fi Chill</option>
+                  <option value="preset_suspense">Suspense Pulse</option>
+                  <option value="preset_upbeat">Upbeat Beat</option>
+                  <option value="custom">Custom Music</option>
+                </select>
+              </label>
+              <label>
+                <span>BGM Vol (<em id="ed-bgm-vol-val">20%</em>)</span>
+                <input type="range" id="ed-bgm-vol" min="0.05" max="0.8" step="0.05" value="0.20" />
+              </label>
+              <div style="display: flex; align-items: flex-end;">
+                <button type="button" id="btn-ed-mic-record" class="btn btn-secondary btn-xs" style="width: 100%;">🎙 Record Voice</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="ed-section">
+            <div class="ed-section-head">
+              <h4>Timeline Text Overlays</h4>
+              <button type="button" id="btn-ed-add-text" class="btn btn-xs btn-primary">+ Add Text at Playhead</button>
+            </div>
+            <div id="ed-overlays-list" class="ed-overlays-list"></div>
+          </div>
+
+          <div id="ed-status-banner" class="fb-banner hidden"></div>
+
+          <div class="ed-footer-actions">
+            <label class="checkbox-row" style="font-size: 0.78rem; margin-right: auto;">
+              <input type="checkbox" id="ed-apply-all-trim" />
+              <span>Include trim in Apply All</span>
+            </label>
+            <button type="button" id="btn-ed-reset" class="btn btn-secondary btn-sm">Reset Original</button>
+            <button type="button" id="btn-ed-apply" class="btn btn-accent btn-sm">Apply to This Clip</button>
+            <button type="button" id="btn-ed-apply-all" class="btn btn-primary btn-sm">Apply Edit to ALL Clips</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FURTHER BREAK / SPLIT GENERATED CLIP MODAL -->
+  <div id="split-clip-modal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width: 460px;">
+      <div class="modal-header">
+        <div>
+          <h3 id="split-modal-title">Break Clip into More Shorts</h3>
+          <span class="hint" id="split-modal-sub">Split this cutout clip further &amp; refresh ZIP automatically</span>
+        </div>
+        <button type="button" id="btn-split-close" class="btn btn-xs">✕ Close</button>
+      </div>
+      <div class="form-row two-col">
+        <label>
+          <span>Split Method</span>
+          <select id="split-mode">
+            <option value="equal_parts" selected>Equal Parts (2, 3, 4...)</option>
+            <option value="chunk_seconds">Break Every N Seconds</option>
+            <option value="at_time">Split Once at Time (sec)</option>
+          </select>
+        </label>
+        <label id="split-parts-wrap">
+          <span>Number of Clips</span>
+          <input type="number" id="split-parts-count" min="2" max="20" value="2" />
+        </label>
+        <label id="split-chunk-wrap" class="hidden">
+          <span>Each Clip Seconds</span>
+          <input type="number" id="split-chunk-sec" min="2" max="300" step="1" value="15" />
+        </label>
+        <label id="split-at-wrap" class="hidden">
+          <span>Split At (Seconds)</span>
+          <input type="number" id="split-at-sec" min="0.5" step="0.1" value="2.0" />
+        </label>
+      </div>
+      <div id="split-status-banner" class="fb-banner hidden"></div>
+      <div class="modal-head-actions" style="justify-content: flex-end; margin-top: 6px;">
+        <button type="button" id="btn-split-cancel" class="btn btn-secondary btn-sm">Cancel</button>
+        <button type="button" id="btn-split-confirm" class="btn btn-primary btn-sm">✂ Break Clip Now</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+workspace_data/
+dist/
+*.log
+.DS_Store
+Thumbs.db
